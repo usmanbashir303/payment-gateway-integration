@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  payment-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: payment-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:h2:file:/app/data/payment_gateway_db;DB_CLOSE_ON_EXIT=FALSE;AUTO_SERVER=TRUE
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.h2.Driver
+      SPRING_DATASOURCE_USERNAME: sa
+      SPRING_DATASOURCE_PASSWORD: ""
+      # Stripe Configuration (replace with real keys for production)
+      PAYMENT_GATEWAY_STRIPE_API-KEY: sk_test_demo_key_replace_with_real_key
+      PAYMENT_GATEWAY_STRIPE_WEBHOOK-SECRET: whsec_demo_secret_replace_with_real_secret
+      # API Keys (replace with secure keys for production)
+      API_KEY_VALID-KEYS: demo-api-key-1234567890,test-api-key-0987654321
+    volumes:
+      - payment-data:/app/data
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  payment-data:
+    driver: local
